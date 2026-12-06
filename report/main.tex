@@ -1,0 +1,1379 @@
+\documentclass{report}
+
+%-----Début préambule-----
+\usepackage{authblk}                % Autheurs
+\usepackage[utf8]{inputenc}         % Encodage
+\usepackage[french]{babel}          % Langue
+\usepackage[T1]{fontenc}            % Encodage
+\usepackage[autolanguage]{numprint} % for the \nombre command
+
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\graphicspath{{figures/}{../data/maps/}}
+\usepackage{listings}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{minted}
+\usepackage{svg}
+\usepackage{adjustbox}
+\usepackage{amsmath}
+\usepackage{float}
+\renewcommand{\textbf}[1]{\begingroup\bfseries\mathversion{bold}#1\endgroup}
+
+\setlength{\parindent}{0pt}
+
+
+\title{Peut-on parcourir tous les chemins de la forêt de Compiègne ?}
+\author{
+  Lucile Brossaud \and
+  Mathilde Chaberty \and
+  Marie Lacroix \and
+  Valentin Lieppe \and
+}
+\date{\today}
+
+
+%-----Début document-----
+\begin{document}
+
+%^^^^^^^^^^^^^^^^^^^^^^^^^^^ Page de Garde ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+\definecolor{color}{HTML}{F5F5F5}
+\thispagestyle{empty}
+
+\begin{figure}
+    \centering
+    \includegraphics[height=7.5cm,width=12cm]{UTC_logo.png}
+\end{figure}
+
+
+\vspace{4cm}
+
+\begin{center}		
+    {\huge \bf\ Peut-on parcourir tous les chemins de la forêt de Compiègne en une journée ?  \\
+    \vspace{4cm}
+    \large NP90 - P24 \\
+
+    \vspace{0.5cm}
+
+    Lucile Brossaud,
+    Mathilde Chaberty,
+    Marie Lacroix,
+    Valentin Lieppe
+    \vfill	
+    Mai 2024
+    \pagebreak}
+\end{center}
+%^^^^^^^^^^^^^^^^^^^^^^^^^ Fin Page de Garde ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    
+    \tableofcontents
+    \newpage
+
+    
+    \section*{Introduction}
+    \vspace{7mm}
+    
+    La forêt de Compiègne dispose de nombreux sentiers, on peut s'interroger sur la possibilité de les parcourir intégralement. Combien de kilomètres parcourrait-on si on passait au moins une fois par chaque chemin ?
+    Ou encore \textbf{peut-on parcourir tous les chemins de la forêt de Compiègne en une journée ?} \par
+    \vspace{5mm}
+    
+    Tout d'abord, parlons de la forêt de Compiègne. Celle-ci est une forêt domaniale, c'est-à-dire qu'elle appartient légalement à l'État. Elle est un des plus grands massifs forestiers de France et occupe une superficie de 14 357 hectares. Cela fait d'elle la cinquième forêt domaniale de France métropolitaine.\par
+    \vspace{5mm}
+    
+    Ces 14 357 hectares renferment d'innombrables chemins. Affinons notre question : \textbf{serait-il humainement possible de parcourir ces chemins en moins de 24 heures ?} \par
+    \vspace{5mm}
+    
+    Pour répondre à cette question, nous avons procédé comme ci-dessous :
+    \vspace{2mm}
+    \begin{itemize}
+        \item Tout d'abord, nous avons réalisé un traitement d'images, afin d'isoler les chemins de la carte. Cet isolement nous a permis de trouver une proportionnalité entre les pixels et les mètres. Celle-ci nous permet de déterminer la distance totale de chemins si ces derniers étaient assemblés bout à bout.
+        \vspace{2mm}
+      
+        \item Ensuite, nous avons étudié le graphe que représente l'ensemble des chemins. Cependant, il est nécessaire de le faire sur une fraction du graphe car la complexité de notre programme est trop élevé.
+        \vspace{2mm}
+        
+        \item Enfin, nous avons réfléchi afin de trouver le moyen de transport qui serait le plus adapté au terrain et qui permettrait la meilleure vitesse. Nous cherchons à trouver un compromis entre vitesse et tout terrain.
+        \vspace{2mm}
+        
+    \end{itemize}
+
+    \newpage
+
+    \chapter{Calcul de la surface de la forêt}
+    
+    \section{Définition de ce que nous considérons être la forêt}
+    La première chose à faire fut de définir ce que nous considérions être la forêt : nous nous sommes restreints à la forêt domaniale uniquement, sans prendre en compte les forêts de Laigue et de Retz. Nous avons cherché un modèle de carte le plus précis possible (qui représentait également les petits sentiers de la forêt).
+    
+    Nous l’avons trouvé sur \texttt{openstreetmap.org} (voir figure \ref{image-foret}).
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=1\linewidth]{foret.jpg}
+        \caption{Carte de la forêt}
+        \label{image-foret}
+    \end{figure}
+    
+    C’était la carte idéale, car la résolution de l’image était élevée, le contraste entre le fond de carte et les chemins était satisfaisant, et elle n’était pas encombrée d’informations inutiles dans le cadre de notre étude.
+    
+    À l’aide d’un éditeur d’image (nous avons utilisé Pixelmator Pro), nous avons ensuite effacé toutes les parties de la carte autour de la forêt afin de ne garder que la partie qui nous intéresse. 
+    
+    Néanmoins, nous avons décidé de garder les clairières comme si elles faisaient partie de la forêt afin de simplifier l’étude.
+    
+    De ce fait, la surface de la forêt que nous considérons n’est plus la même que celle que l’on trouve sur internet, qui ne prend pas en compte les clairières.
+
+    Nous allons donc travailler sur l'image de la figure \ref{image-foret-uniquement}.
+
+    \begin{figure}[h]
+        \centering
+        \includegraphics[width=0.9\linewidth]{foret_uniquement.png}
+        \caption{Carte de la forêt uniquement après suppression des zones que l'on n'étudie pas}
+        \label{image-foret-uniquement}
+    \end{figure}
+    
+    Nous allons donc déterminer la surface de ce que nous considérons être la forêt.
+    
+    \section{Calcul de la surface}
+    
+    La taille de l’image est de 8383 x 4973 pixels, soit 41 688 659 pixels.
+    
+    L’échelle de l’image nous permet de savoir combien de pixels correspondent à 500m : le trait étant trop épais, ce nombre de pixels fluctue entre 152 et 160 (cf. figure \ref{image-echelle}).
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.4\linewidth]{images_echelle.png}
+        \caption{Détermination de l'incertitude échelle}
+        \label{image-echelle}
+    \end{figure}
+
+    \[
+    152^2 = 23\,104
+    \]
+    \[
+    160^2 = 25\,600
+    \]
+
+    La surface de $0.25 \, \text{km}^2$ correspond donc à un nombre de pixels compris entre $152^2$ et $160^2$. \par
+    
+    La moyenne des deux est $24\,352$ pixels et l’écart de cette moyenne avec les deux valeurs est de $1\,248$ pixels.
+    
+    Donc $0.25 \, \text{km}^2$ correspond à $24\,352 \pm 1\,248$ pixels.
+    
+    On cherche maintenant le nombre de pixels constituant la forêt : notre image est au format PNG de fond transparent, excepté là où se situe la forêt. Nous avons donc utilisé un script Python (cf. figure \ref{programme-pixels-non-transparent}), qui décompose l’image en 4 matrices (une pour le canal rouge, une pour le canal vert, une pour le canal bleu et une pour le canal alpha : qui correspond à l’opacité du pixel). Là où ce dernier canal ne valait pas 0, alors le pixel est affiché et fait donc partie de la forêt.
+    
+    \begin{figure}[h!]
+        \centering
+        \lstset{
+            language=Python,
+            basicstyle=\ttfamily\small,
+            keywordstyle=\color{blue},
+            stringstyle=\color{green},
+            commentstyle=\color{red},
+            frame=single,
+            breaklines=true
+        }
+        \begin{lstlisting}
+    import numpy as np
+    import matplotlib.pyplot as plt
+    
+    # On ouvre l'image
+    image = plt.imread('foret.png')
+    
+    # Le canal alpha est le quatrieme canal (donc celui d'index 3)
+    alpha_channel = image[:, :, 3]
+    
+    # La fonction count_nonzero compte les pixels non-transparent <=> canal alpha ne vaut pas 0
+    non_transparent_pixels = np.count_nonzero(alpha_channel)
+    
+    # Ce nombre de pixels correspond au nombre de pixels qui compose la foret sur notre carte :
+    print(non_transparent_pixels)
+        \end{lstlisting}
+        \caption{Code Python pour compter le nombre de pixels non-transparents dans une image}
+        \label{programme-pixels-non-transparent}
+    \end{figure}
+    
+    Grâce à la fonction \texttt{np.count\_nonzero()}, nous avons pu savoir le nombre de pixels non transparents. Nous avons donc déduit que la forêt était ici représentée par $15\,931\,212$ pixels.
+    
+    Un simple produit en croix a ensuite permis de déterminer la formule pour trouver à quelle aire cela correspondait.
+    
+    On note \textbf{Aire de référence} l’aire correspondant à $0.25 \, \text{km}^2$ que l’on connaît grâce à l’échelle et \textbf{Pixels de référence} le nombre de pixels correspondant à cette aire de référence.
+    
+    \[
+    \text{Aire totale} = \left( \frac{\text{Nombre de pixels surface forêt} \times \text{Aire de référence}}{\text{Pixels de référence}} \right)
+    \]
+    
+    \[
+    \text{Aire totale} = \left( \frac{15\,931\,212 \times 0.25}{24\,352} \right) = 163.55 \, \text{km}^2.
+    \]
+    
+    Comme prévu, nous trouvons plus que la valeur indiquée sur internet : $144.1 \, \text{km}^2$ selon \texttt{oisetourisme.com}. \par
+    \vspace{5mm}
+    
+    \section{Calcul de l'incertitude associée à cette surface}
+    
+    La fonction numpy pour compter le nombre de pixels est supposée parfaite, il n’y a donc pas d’incertitude qui lui est associée. La valeur $0.25 \, \text{km}^2$ est également sans incertitude puisque ce sont les pixels qui lui sont associés qui sont incertains.
+    
+    On déduit donc que l’incertitude sur la valeur de cette aire vaut :
+    \[
+    \frac{\Delta \text{aire}}{\text{aire}} = \frac{\Delta \text{pixels}}{\text{nombre pixels}}
+    \]
+    
+    \[
+    \Delta \text{aire} = \left( \frac{\Delta \text{pixels}}{\text{nombre pixels}} \right) \times \text{aire} = \left( \frac{1248}{24352} \right) \times 163.55 = 8.38 \, \text{km}^2
+    \]
+    
+    \vspace{5mm}
+    L’aire vaut donc : $163.55 \, \text{km}^2 \pm 8.38 \, \text{km}^2$.
+    
+    \chapter{Calcul de la distance des chemins}
+    
+    \section{Isolement des chemins du reste de la carte}
+    Nous avons ensuite voulu estimer la distance totale que représentent tous les chemins de la forêt mis bout à bout, sans pour l’instant nous intéresser à l’ordre dans lequel on allait les parcourir.
+    \vspace{5mm}
+    Pour cela, nous avons décidé d’écrire un script en Python, qui isolera les pixels correspondant aux chemins sur la carte avant de trouver une proportionnalité entre nombre de pixels et distance, qui nous permettra d’estimer la distance à laquelle correspond le nombre de pixels trouvés. \par
+    \vspace{5mm}
+
+    Le programme fonctionne de la manière suivante :
+    \begin{itemize}
+        \vspace{3mm}
+        \item L’image est ouverte en tant qu’\textit{array} au format RVB, et est composée de 3 matrices correspondant respectivement au canal bleu, canal rouge et canal vert de l’image.
+        \vspace{3mm}
+        \item On convertit ensuite cette image au format TSL (Teinte, Saturation, Luminosité) : ce format est plus pratique pour déterminer les valeurs dans chaque matrice composant l’image qui correspondent aux chemins.
+        \vspace{3mm}
+        \item Grâce à la fonction d’affichage de figures du module matplotlib, nous avons affiché séparément les 3 canaux de l’image l’un après l’autre, et en passant le curseur de la souris sur les pixels représentant des chemins, nous avons obtenu une plage de valeurs pour chaque canal dans laquelle se situaient les valeurs de ces chemins.
+        \vspace{3mm}
+        \item Ces plages de valeurs nous ont permis de créer la condition suivante :
+        \[
+        \text{TSL}[:,:,0] > 0.35, \text{TSL}[:,:,1] > 0.7 , \text{TSL}[:,:,2] > 0.7 
+        \]
+        où \texttt{TSL} correspond à la variable qui contient les matrices composant l’image, et : l’index 0 correspond au canal de la Teinte, l’index 1 au canal de la Saturation et l’index 2 au canal de la Luminosité.
+        \vspace{3mm}
+        \item En créant un masque sur cette image où les pixels doivent satisfaire toutes ces conditions, on obtient une matrice binaire de même dimension que notre image, où les valeurs valent 1 là où il y avait des chemins et 0 sinon.
+        \vspace{3mm}
+        \item Après affinement de nos conditions pour obtenir le plus parfaitement 
+        possible les chemins, en affichant la matrice finale, nous obtenons l’image de la figure \ref{image-chemins} :
+        
+        \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.8\linewidth]{foret_blanche.png}
+        \caption{Masque ne comportant que les chemins}
+        \label{image-chemins}
+        \end{figure}
+        
+        \item Puisque la matrice ne contient que des 0 et des 1, la fonction \texttt{np.sum()} appliquée sur notre matrice nous permet de savoir le nombre de pixels correspondant aux chemins : on obtient $1\,156\,498$ pixels.
+    \end{itemize}
+    
+    En zoomant sur l’image, le résultat apparaît comme très satisfaisant (voir figure \ref{zoom_image}) :
+    
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.6\linewidth]{zoom_foret.jpeg}
+        \caption{Zoom sur l’image finale}
+        \label{zoom_image}
+    \end{figure}
+
+    Le programme que nous avons écrit est disponible dans l'annexe \ref{chap:annexeB}.
+    
+    \section{Estimation de l'incertitude}
+    
+    Néanmoins, nous avons tout de même cherché à déterminer l’incertitude sur ce nombre de pixels. En effet, si sur notre image finale le contraste est très élevé, sur l’image initiale, sur certains morceaux du chemin ce n’est pas le cas.
+    
+    Pour estimer l’incertitude :
+    \begin{itemize}
+        \item Nous avons pris des carrés de $10 \times 10$ pixels (soit 100 pixels) de l’image initiale en couleurs.
+        \item Nous avons compté à la main le nombre de pixels correspondant aux chemins dans ces carrés.
+        \item Nous avons ensuite passé les images de $100 \times 100$ pixels dans notre programme qui isole les chemins, et nous avons obtenu le nombre de pixels du bout de chemin contenu dans chaque carré.
+        \item Enfin, nous avons calculé la différence entre ce que nous avons compté et ce que le programme nous a renvoyé.
+    \end{itemize}
+    
+    Nous avons réitéré cette expérience 15 fois : les données ont été reportées dans le tableau \ref{tableau-différence-pixels}.
+    
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{|c|c|c|c|}
+            \hline
+            \textbf{Carré} & \textbf{Pixels comptés} à la main & \textbf{Pixels obtenus avec le programme} & \textbf{Différence} \\ \hline
+            1 & 36 & 37 & 1 \\ \hline
+            2 & 44 & 43 & -1 \\ \hline
+            3 & 38 & 35 & -3 \\ \hline
+            4 & 31 & 36 & 5 \\ \hline
+            5 & 37 & 33 & -4 \\ \hline
+            6 & 31 & 35 & 4 \\ \hline
+            7 & 33 & 37 & 4 \\ \hline
+            8 & 44 & 46 & 2 \\ \hline
+            9 & 40 & 34 & -6 \\ \hline
+            10 & 37 & 32 & -5 \\ \hline
+            11 & 42 & 41 & -1 \\ \hline
+            12 & 42 & 46 & 4 \\ \hline
+            13 & 32 & 36 & 4 \\ \hline
+            14 & 31 & 33 & 2 \\ \hline
+            15 & 38 & 43 & 5 \\ \hline
+            % Ajouter toutes les valeurs
+        \end{tabular}
+        \caption{Différences entre le nombre de pixels comptés à la main et par le programme}
+        \label{tableau-différence-pixels}
+    \end{table}
+    
+    Il faudrait ensuite faire la moyenne absolue de ces valeurs, le problème est qu’actuellement l’incertitude est sur des carrés de 100 pixels qui sont à la fois blancs et noirs. Il nous faudrait idéalement une incertitude sur 100 pixels noirs uniquement (pixels qui correspondent aux chemins).
+    
+    Nous ramenons donc les incertitudes sur 100 pixels noirs, en divisant l’erreur obtenue sur chaque carré par le nombre de pixels noirs à laquelle elle se rapporte et en la multipliant par 100. On les ramène ensuite en valeurs absolues dans une dernière colonne et on calcule la moyenne (cf. tableau \ref{tab:tableau-incertitudes-pixels}).
+    
+    \begin{table}[h!]
+        \centering
+        \begin{adjustbox}{max width=\textwidth}
+        \begin{tabular}{|c|c|c|c|c|c|c|}
+            \hline
+            \textbf{Carré} & \textbf{Pixels comptés} & \textbf{Pixels obtenus} & \textbf{Différence} & \textbf{Différence ramenée sur 100} & \textbf{Valeur absolue} \\
+            \hline
+            1  & 36 & 37 & 1  & 2,77777778 & 2,77777778 \\ \hline
+            2  & 44 & 43 & -1 & -2,272727273 & 2,272727273 \\ \hline
+            3  & 38 & 35 & -3 & -7,894736842 & 7,894736842 \\ \hline
+            4  & 31 & 36 & 5  & 16,12903226 & 16,12903226 \\ \hline
+            5  & 37 & 33 & -4 & -10,81081081 & 10,81081081 \\ \hline
+            6  & 31 & 35 & 4  & 12,90322581 & 12,90322581 \\ \hline
+            7  & 33 & 37 & 4  & 12,12121212 & 12,12121212 \\ \hline
+            8  & 44 & 46 & 2  & 4,545454545 & 4,545454545 \\ \hline
+            9  & 40 & 34 & -6 & -15 & 15 \\ \hline
+            10 & 37 & 32 & -5 & -13,51351351 & 13,51351351 \\ \hline
+            11 & 42 & 41 & -1 & -2,380952381 & 2,380952381 \\ \hline
+            12 & 42 & 46 & 4  & 9,523809524 & 9,523809524 \\ \hline
+            13 & 32 & 36 & 4  & 12,5 & 12,5 \\ \hline
+            14 & 31 & 33 & 2  & 6,451612903 & 6,451612903 \\ \hline
+            15 & 38 & 43 & 5  & 13,15789474 & 13,15789474 \\ \hline
+        \end{tabular}
+        \end{adjustbox}
+        \caption{Tableau des différences de pixels}
+        \label{tab:tableau-incertitudes-pixels}
+    \end{table}
+    
+    En effectuant la moyenne de la dernière colonne, on obtient \textbf{une incertitude de 9,5 pixels tous les 100 pixels noirs} (chemins).
+    
+    Un produit en croix nous permet de calculer l’incertitude sur l’image totale :
+    \par
+    \vspace{5mm}
+    \begin{equation*}
+    \resizebox{\linewidth}{!}{%
+    $\text{Incertitude nombre de pixels chemin} = \left( \frac{\text{nombre de pixels chemins} \times \text{incertitude tous les 100 pixels noirs}}{100} \right)$
+    }
+    \end{equation*}
+    
+    \vspace{5mm}
+    Avec :
+    \begin{itemize}
+        \item nombre de pixels chemins : le nombre de pixels total correspondant aux chemins renvoyés par le programme
+        \item incertitude tous les 100 pixels noirs : l’incertitude que l’on vient de déterminer
+    \end{itemize}
+    
+    On a donc :
+    \[
+    \text{Incertitude nombre de pixels chemin} = \left( \frac{1\,156\,498 \times 9.5}{100} \right) = 10\,986 \text{ pixels}
+    \]
+    
+    Le nombre de pixels total correspondant aux chemins est donc : \textbf{$1\,156\,498 \pm 10\,986$ pixels}.
+    
+    \section{Calcul de la distance des chemins}
+    
+    Il reste maintenant à estimer la distance que cela représente en réalité.
+    
+    Pour cela, nous sélectionnons un chemin sur la carte, que nous mesurons avec les outils de mesure de \texttt{umap.opensteetmap.com}.
+    
+    Nous mesurons $3.60$ km (les outils de mesure de ce site sont précis à 2 mètres près comme nous le verrons plus tard dans ce rapport pour d’autres mesures, mais ici nous n’avons pas besoin de plus de précision qu’un centième de kilomètre. Il n’y a donc pas d’incertitude liée à cette valeur) : cf. figure \ref{mesure_3,6}.
+
+     \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.6\linewidth]{longueur_chemin.jpg}
+        \caption{Détermination de la longueur de notre chemin étalon}
+        \label{mesure_3,6}
+    \end{figure}
+    
+    Nous reprenons notre image de forêt et nous modifions l’image avec un logiciel de traitement d’image afin d’effacer toute la forêt sauf le chemin que nous venons de mesurer. Nous obtenons alors l'image de la figure \ref{image_chemin_seul}, que nous passons alors dans le programme Python.
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.6\linewidth]{Foret-test.jpg}
+        \caption{Image modifiée afin de ne garder que le chemin étalon}
+        \label{image_chemin_seul}
+    \end{figure}
+    
+    En passant cette nouvelle image dans le programme, nous obtenons le nombre de pixels correspondant à ce chemin suivant : $3930$ pixels.
+    
+    De la même manière que pour le nombre de pixels total, nous allons déterminer l’incertitude de ce nombre.
+    
+    Nous savons que tous les 100 pixels noirs, nous avons une incertitude de 9,5 pixels. Nous faisons le même produit en croix :
+    \vspace{5mm}
+    \begin{equation*}
+    \resizebox{\linewidth}{!}{%
+    $\text{Incertitude chemin étalon} = \left( \frac{\text{nombre de pixels chemin étalon} \times \text{incertitude tous les 100 pixels noirs}}{100} \right)$
+    }
+    \end{equation*}
+    
+    Soit :
+    \[
+    \text{Incertitude chemin étalon} = \left( \frac{3\,930 \times 9.5}{100} \right) = 373.35 \text{ pixels}
+    \]
+
+    \vspace{5mm}
+    
+    Soit une incertitude sur ce chemin de $373$ pixels (nous arrondissons à l’entier car le nombre de pixels est toujours un nombre entier).
+    
+    Ce chemin de $3.60$ km correspond donc à $3930$ pixels $\pm 373$ pixels.
+    
+    Il ne nous reste plus qu’à calculer la distance totale des chemins à partir des différentes valeurs précédemment calculées.
+    
+    Avec un ultime produit en croix, nous déterminons la formule suivante :
+    \[
+    \text{D}_{\text{total}} = \left( \frac{\text{D}_{\text{étalon}}}{\text{P}_{\text{étalon}}} \right) \times \text{P}_{\text{total}}
+    \]
+    
+    Avec :
+    \begin{itemize}
+        \item \(\text{D}_{\text{total}}\) : la distance totale des chemins que nous cherchons à déterminer
+        \item \(\text{D}_{\text{étalon}}\) : la distance de 3.60 km du chemin étalon que nous avons déterminé plus tôt
+        \item \(\text{P}_{\text{étalon}}\) : le nombre de pixels de 3930 pixels $\pm 373$ pixels correspondant à la distance étalon
+        \item \(\text{P}_{\text{total}}\) : le nombre total de pixels que nous renvoie le programme : $1\,156\,498$ pixels $\pm 10\,986$ pixels
+    \end{itemize}
+    
+    Ainsi :
+    \[
+    \text{D}_{\text{total}} = \left( \frac{3.60}{3930} \right) \times 1\,156\,498 = 1059.4 \, \text{km}
+    \]
+    
+    \section{Détermination de l’incertitude}
+
+    On a :
+      \[
+    \text{D}_{\text{total}} = \left( \frac{\text{D}_{\text{étalon}}}{\text{P}_{\text{étalon}}} \right) \times \text{P}_{\text{total}}
+    \]
+    \vspace{5mm}
+
+    Donc :
+    
+    \[
+    \ln(\text{D}_{\text{total}}) = \ln\left( \left( \frac{\text{D}_{\text{étalon}}}{\text{P}_{\text{étalon}}} \right) \times \text{P}_{\text{total}} \right) = \ln(\text{D}_{\text{étalon}}) - \ln(\text{P}_{\text{étalon}}) + \ln(\text{P}_{\text{total}})
+    \]
+    
+    En utilisant la formule de propagation des incertitudes, on obtient :
+    \[
+    \frac{\Delta \text{D}_{\text{total}}}{\text{D}_{\text{total}}} = \frac{\Delta \text{D}_{\text{étalon}}}{\text{D}_{\text{étalon}}} + \frac{\Delta \text{P}_{\text{étalon}}}{\text{P}_{\text{étalon}}} + \frac{\Delta \text{P}_{\text{total}}}{\text{P}_{\text{total}}}
+    \]
+    
+    Comme vu précédemment, l’incertitude sur \(\text{D}_{\text{étalon}}\) vaut 0, donc \(\Delta \text{D}_{\text{étalon}} = 0\).
+    
+    Il nous reste donc :
+    \[
+    \frac{\Delta \text{D}_{\text{total}}}{\text{D}_{\text{total}}} = \frac{\Delta \text{P}_{\text{étalon}}}{\text{P}_{\text{étalon}}} + \frac{\Delta \text{P}_{\text{total}}}{\text{P}_{\text{total}}}
+    \]
+    
+    Soit :
+    \[
+    \Delta \text{D}_{\text{total}} = \left( \frac{373}{3930} + \frac{10\,986}{1\,156\,498} \right) \times 1059.4 = 110.6 \, \text{km}
+    \]
+    
+    Cette méthode n’est donc pas idéale car finalement très imprécise, mais permet d’avoir une idée de la distance des chemins.
+    
+    Nous avons trouvé une distance totale de $1059.4 \, \text{km} \pm 110.6 \, \text{km}$.
+
+    \newpage
+
+    \chapter{Modélisation de la forêt}
+
+    On s’intéresse maintenant au cœur du problème, on souhaite déterminer \textbf {la distance du trajet le plus court qui passe par tous les chemins de la forêt}. La partie précédente ne répond pas à cette même problématique puisque le sujet implique que le trajet en question ne doit être parcouru qu’en une seul fois. Ainsi on imagine bien que le trajet a de très grande chance de passer plusieurs fois par le même chemin. \par
+    \vspace{5mm}
+    
+    \section{Utilisation de graphes}
+    
+    Pour représenter schématiquement notre forêt ont choisi un \textbf {graphe pondéré}. Chacun de ses sommets correspond à une intersection entre plusieurs chemins et chacune de ses arrêtes représente un chemin (cf. figure \ref{graphe-exemple}) . Le graphe étant pondéré on associe à chaque arrête une valeur, que l’on peut appeler poids de cette arrête, qui correspond à la longueur du chemin concerné. La problématique à laquelle on souhaite répondre revient donc à déterminer la distance du trajet le plus court passant par toutes les arêtes de ce graphe, en mathématiques ce problème est connu sous le nom du ‘problème du postier chinois'.
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.4\linewidth]{Graphe_foret.png}
+        \caption{Graphe d'une forêt}
+        \label{graphe-exemple}
+    \end{figure}
+
+    \section{Graphe Eulérien}
+    
+    Un graphe Eulérien est un graphe (pondéré ou non) pour lequel on peut trouver un chemin passant par chacune de ses arrêtes une seul fois en un seul trajet. \textbf {Un graphe est Eulérien si et seulement s’il est connexe}, c’est-à-dire qu’il est d’un seul tenant exemple de graphe non connexe : cf. figure \ref{graphe-exemple-non-connexe}, \textbf {et que tous ses sommets sont de degrés pairs}. Le degré d’un sommet correspond au nombre d’arrête auquel il est connecté. Puisque l’on a choisi de délimiter la forêt de Compiègne comme une seule parcelle de forêt \textbf {le graphe est bien connexe}. \par
+    \vspace{5mm}
+
+    \newpage
+
+    \begin{figure}[h]
+    \begin{minipage}[c]{.3\linewidth}
+        \centering
+        \includegraphics[width=0.8\linewidth]{graph_eulerien.png}
+        \caption{Graphe Eulèrien}
+        \label{graphe-exemple-eulerien}
+    \end{minipage}
+    \hfill%
+    \begin{minipage}[c]{.3\linewidth}        \centering
+        \includegraphics[width=1\linewidth]{graphe_non_eulerien_sommet_impair.png}
+        \caption{Graphe non Eulèrien car présence de sommets de degrés impairs}
+        \label{graphe-exemple-sommet-impair}
+    \end{minipage}
+    \hfill%
+    \begin{minipage}[c]{.3\linewidth}
+        \centering
+        \includegraphics[width=1 \linewidth]{graph_non_eulerien_non_connexe.png}
+        \caption{Graphe non Eulèrien car non connexe}
+        \label{graphe-exemple-non-connexe}
+    \end{minipage}
+    \end{figure}
+
+    
+    Ainsi si le graphe de la forêt ne possède que des sommets pairs (cf. figure \ref{graphe-exemple-eulerien}) on peut trouver un trajet qui passe par toutes les arrêtes en une seule fois sans passer plusieurs fois par une même arrête. Dans ce cas-là la distance du trajet est la somme du poids de toutes ses arrêtes. \par
+    \vspace{5mm}
+
+    Dans l’autre cas, le graphe possède des sommets de degrés impairs (cf. figure \ref{graphe-exemple-sommet-impair}) et donc il n’est pas Eulérien, il faudra alors trouver un moyen de relier les sommets impairs entre eux afin de ne laisser que des sommets pairs et donc un graphe Eulérien.\par
+    \vspace{5mm}
+
+    \section{Méthode de résolution}
+
+    \textbf {Nous devons dans un premier temps rendre notre graphe Eulérien} (c’est-à-dire n’avoir plus que des sommets pairs) s’il ne l’est pas déjà.\textbf { Puis nous n’avons plus qu’à sommer les poids de chaque arrête} pour connaître la distance totale du trajet à parcourir.\par
+    \vspace{5mm}
+    
+    Afin de n’avoir plus que des sommets de degrés pairs on identifie tous ceux de degrés impairs dans un premier temps. Ensuite pour chacun d’eux on va trouver un trajet le plus court possible qui le relie avec un autre sommet impair lui-même pas encore couplé. Pour obtenir la meilleure solution possible \textbf {nous devons tester toutes les possibilités de couplages entre chaque sommet impair et ne garder que le plus court trajet} .\par
+    \vspace{5mm}
+    
+    Une fois tous les couples identifiés on ajoute dans notre graphe pour chaque couple une arrête avec comme poids la distance trouvée pour relier les deux sommets. \textbf {Tous les sommets impairs étant reliés on tombe bien sur un graphe Eulérien !} Ainsi la distance totale du trajet le plus court pour passer par chaque arrête du graphe est la somme des poids de chacune de ses arrêtes plus la somme de la longueur de chacun des trajets reliant les degrés impairs.\par
+    \vspace{5mm} 
+
+    \section{Exemple}
+
+    Soit G le graphe pondéré suivant (cf. figure \ref{graphe-exemple-non-eulerien-a-resoudre}). Les sommets en rouge dans ce graphe sont de degrés impairs. On détermine chaque possibilité de couplage, ici il y en a 6. Pour chaque couple on détermine le plus court chemin entre eux. On garde enfin la possibilité avec la somme des trajets la plus courte.\par
+    \vspace{5mm} 
+
+    \begin{figure}[H]
+    \begin{minipage}[c]{.45\linewidth}
+        \centering
+        \includegraphics[width=0.8\linewidth]{Graphe_a_resoudre.png}
+        \caption{Graphe non Eulérien à résoudre}
+        \label{graphe-exemple-non-eulerien-a-resoudre}
+    \end{minipage}
+    \hfill%
+    \begin{minipage}[c]{.45\linewidth}
+        \centering
+        \includegraphics[width=0.8\linewidth]{graphe_resolu.png}
+        \caption{Graphe maintenant Eulérien}
+        \label{graphe-exemple-eulerien-resolu}
+    \end{minipage}
+    \end{figure}
+
+    \begin{table}[h!]
+        \centering
+        \begin{adjustbox}{max width=\textwidth}
+        \begin{tabular}{|c|c|c|}
+            \hline
+            \textbf{Couple des trajets} & \textbf{Trajets des couples} & \textbf{Somme distance} \\
+            \hline
+            (B,A) (C,E) & (B,A) (C,F,E) & 1 + (3+2) = 6 \\
+            (B,C) (A,E) & (B,A,C) (A,D,E) & (1+2) + (2+2) = 7 \\
+            (B,E) (A,C) & (B,A,D,E) (A,C) & (1+2+2) + 2 = 7 \\
+            \hline
+        \end{tabular}
+        \end{adjustbox}
+        \caption{Tableau des liaisons des sommets impairs}
+        \label{tab:exemple}
+    \end{table}
+
+
+    On choisit la combinaison de couple avec la somme des distances des trajets, ici c’est la première combinaison. On crée alors un graphe G’ cf.[3.6] qui est un graphe Eulérien. Le trajet le plus court pour parcourir toutes les arrêtes du graphe G est donc la somme du poids de chaque arrête de G (cf. figure \ref{graphe-exemple-eulerien-resolu}).\par
+    
+    \begin{center}
+    1 +1 + 2 + 2 + 5 + 7 + 2 +2 +3 = 25
+    \end{center} 
+    
+    Le trajet le plus court est donc de 25. 
+
+    \newpage
+
+    \chapter{Algorithme de détermination de la distance du plus court trajet possible}
+
+    Afin d’automatiser le tout on utilise des algorithmes que l’on code ensuite en python pour trouver la distance à parcourir. \textbf{Notre programme ne nous renvoie pas le trajet qu’il faut emprunter mais seulement la distance à parcourir}, ce n’est pas un problème vu que la question que l’on se pose est bien "Est-ce possible ?" et non pas "Comment le faire ?".\par
+    
+    \section{Représentation du graphe}
+
+    Dans notre algorithme le graphe G que l’on manipule représente la forêt et est organisé de cette façon \textbf{G = (S,A)}. \par 
+    Avec :
+    \begin{itemize}
+        \item \textbf{S} : Liste des sommets du graphe
+        \item \textbf{A} : Liste des arrêtes pondérées qui est elle-même une liste de listes où chaque arrête correspond à une liste où l’on retrouve l’identifiant des deux sommets reliés ainsi que le poids de la liaison.
+    \end{itemize}
+    \vspace{5mm}
+    
+    Exemple : si l’on prend le graphe précédent et qu’on le code en python, on obtient G = [ S, A] avec :
+    \begin{itemize}
+        \item S = [‘A’, ’B’, ‘C’, ‘D’, ‘E’, ‘F’]
+        \item A = [ [‘A’, ‘B’, 1], [‘A’, ‘C’, 2], [‘A’, ‘D’, 2], [‘D’, ‘E’, 2], [‘E’, ‘C’, 7], [‘E’, ‘F’, 3], [‘F’, ‘C’, 2]
+    \end{itemize}
+    \vspace{5mm}
+
+    \section{Dijkstra}
+
+    Pour relier les sommets impairs de la façon la plus efficace on utilise l’algorithme de Dijkstra\textbf{, que l'on a reformuler en algorithme,} qui permet dans un graphe pondéré de trouver le trajet le plus court afin de relier deux sommets. \par
+    \newpage
+
+    \begin{figure}[ht]
+        \lstset{
+            frame=single,
+        }
+        \begin{lstlisting}
+Dijkstra(G, s_debut, s_fin) : 
+    Debut
+        Pour chaque sommet dans S faire
+            sommet.distance := +infini
+        fin pour
+        s_debut.distance := 0
+        liste_sommet_a_parcourir := S
+        Tant que liste_sommet_a_parcourir != liste_vide faire 
+            sommet1 = min_distance(liste_somme_a_parcourir)
+            enlever(liste_somme_a_parcourir, sommet1)
+            Pour chaque sommet2 dans voisin(sommet1) faire
+                Si sommet2.distance > sommet1.distance + poids(sommet1, sommet2) faire
+                    sommet2.distance := sommet1.distance + poids(sommet1, sommet2) 
+	        fin si
+	    fin pour
+        fin tant que
+        renvoie s_fin.distance
+    fin
+        \end{lstlisting}
+        \caption{Algorithme de Dijkstra permettant d'obtenir la distance minimale pour relier deux sommets d'un graphe G}
+        \label{fig:Dijkstra}
+    \end{figure}
+
+
+
+    Dans cet algorithme \ref{fig:Dijkstra} on retrouve :
+    \begin{itemize}
+        \item L'attribut 'distance' d'un sommet qui correspond à la distance minimale entre sommet et s-debut
+        \item La fonction min-distance(liste-de-sommet) qui renvoie le sommet avec la plus petite distance entre lui et s-debut
+        \item La fonction voisin(sommet) qui renvoie la liste des voisins du sommet en paramètre
+        \item La fonction poids(sommet1, sommet2) qui renvoie la valeur de la distance entre sommet1 et sommet1 c’est-à-dire le poids de leur arrête qui les relie
+    \end{itemize}
+    \vspace{5mm}
+
+    L'algorithme consiste à copier la liste des sommets du graphe G, qu'on nomme liste des sommets à parcourir, et de parcourir toute cette dernière. On s'intéresse donc à chacun des sommets du graphe et à chaque itération de la boucle on sélectionne le sommet dans la liste qui a la plus petite valeur de l'attribut distance, puis on l'enlève de la liste. Pour chacun de ses voisins qui sont encore dans la liste des sommets à parcourir, on s'intéresse à leur attribut distance. Si la valeur qu'il possède est plus grande que la distance du sommet pointé plus le poids de l'arrête entre le sommet et son voisin, on met à jour l'attribut distance du voisin avec cette nouvelle valeur. Le but étant que l'attribut distance d'un sommet soit toujours la plus petite distance calculée entre ce sommet et le sommet du début. Lorsque l'on a à parcourir chacun des sommets, il nous suffit de récupérer l'attribut distance du sommet d'arriver qui correspond donc à la distance du trajet le plus court entre le sommet du début et celui de fin.\par
+    \vspace{5mm} 
+
+    \textbf{On a codé cet algorithme en python voir annexe : }\ref{fig:python_code_Dijkstra}\par
+    \vspace{5mm}
+    
+    \textbf{Le calcul de la complexité d’un algorithme permet de mesurer sa performance}, elle permet de mesurer le temps nécessaire à l'exécution d'un algorithme, en fonction de la longueur des données en entrée. Elle s'intéresse au nombre d'opérations élémentaires qu'il faudra exécuter en fonction de ces données. Il existe trois types d'opérations élémentaires: logique, arithmétique et affectation d'une variable. \textbf{On cherche à avoir un temps d'exécution le plus bas possible, la complexité doit donc être la plus faible possible.}\par
+    \vspace{5mm} 
+
+    \textbf{La complexité de l’algorithme de Dijkstra est polynomiale}, pour un graphe de n sommets et p arêtes \textbf{elle est de l’ordre de (p +n) log(n)}, cela correspond au nombre d’opérations élémentaires que l’algorithme effectuera. Attention, ici on s’intéresse à la complexité de l’algorithme et non pas à celle du code. Le nombre d’opérations élémentaires peut varier selon la façon ou le langage que l’on utilise lors de son implantation, néanmoins on ne s’y intéresse pas puisque la différence n’est qu’un facteur multiplicatif ou additif avec une constante, l’ordre reste le même.\par
+    \vspace{5mm}
+
+
+    \section{Reste de l'algorithme et sa complexité}
+
+    Notre algorithme global consiste donc à repérer les sommets impairs puis de tester chaque possibilité de couplage, où pour chaque couple on utilise Dijkstra afin d’obtenir la distance du trajet. Une fois les couples choisis, on a plus qu’à sommer la distance de chaque arête du graphe initial et rajouter la distance de chaque trajet entre les couples.\par
+    \vspace{5mm}
+
+    \textbf{Dans le cas idéal on devrait tester chaque combinaison entre chaque sommet impairs} néanmoins \textbf{la complexité de cet algorithme est bien trop élevé} pour l’utilisation que l’on en fait !\par
+    \vspace{5mm} 
+
+    En effet, si l'on note n le nombre de sommets impairs dans notre graphe :\par
+
+    \[
+    \text{Nombre d'appels de Dijkstra} = \frac{n!}{2!(n-2)!} \times \frac{(n-2)!}{2!(n-4)!} \times \text{...} \times 2 \text{ appels} 
+    \]
+
+    \vspace{5mm} 
+
+    Cas trivial : si n - 2*q = 2 alors on multiplie par 2 une dernière fois \par
+    \vspace{5mm}
+
+    \begin{table}[h!]
+        \centering
+        \begin{adjustbox}{max width=\textwidth}
+        \begin{tabular}{|c|c|c|}
+            \hline
+            \textbf{Nombre de sommets impairs} & \textbf{Nombre d'appels de Dijkstra} & \textbf{Estimation du temps d'exécution} \\
+            \hline
+            2 & 1 & moins d'une seconde\\
+            4 & 12 & moins d'une seconde\\
+            6 & 180 & 2 secondes\\
+            8 & 5040& 10 secondes\\
+            16 & 604 800& 6 minutes\\
+            32 & 299 980 800& 25 minutes\\
+            \hline
+        \end{tabular}
+        \end{adjustbox}
+        \caption{Tableau du nombre d'appels de Dijkstra et de l'estimation du temps d'exécution de l'algorithme en fonction du nombre de sommets impaires}
+        \label{tab:complexite}
+    \end{table}
+
+    Comme le graphe que l'on a choisi est très grand, il possède un très grand nombre de sommets impairs : ainsi n est très élevé. On observe grâce à ce tableau (cf.\ref{tab:complexite}) que le nombre d'appels de Dijkstra devient vite beaucoup trop grand et le temps que prendrait l'algorithme ne devient plus envisageable.\par
+    \vspace{5mm}
+
+    
+    \textbf{Ainsi on a fait le choix de ne pas tester chaque possibilité de couplage mais simplement de relier le premier nœud impair de notre liste avec celui le plus proche}, on les enlèves ensuite de notre liste et on réitère cette étape jusqu’à vider la liste des sommets impairs. Puisque l'on rentre les sommets dans l'ordre i.e. le premier sommet rentré est graphiquement très proche du deuxième, lui-même à côté du troisième, etc... La différence avec l'exécution parfaite n'est pas énorme. Le résultat obtenu après l’exécution n’est donc pas parfait mais est une simple majoration du chemin idéal. On utilisera ce résultat par la suite pour obtenir une estimation de la longueur du chemin parfait. \par
+    \vspace{5mm}
+
+    \textbf{Voir la suite du programme Python que nous avons codé en annexe : }\ref{fig:python_code_Dijkstra_fonction_aditionel}, \ref{fig:python_code_fin} et \ref{fig:python_code_fin2}\par
+    \vspace{5mm}
+
+    \section{Analyse des résultat}
+
+    Il ne reste maintenant plus qu'à exécuter le programme. Mais avant cela il faut récupérer les données de base nécessaires au programme, i.e. le graphe de la forêt ! Puisque la forêt est très grande et qu'on y trouve de très nombreux chemins et intersections, on décide de n'isoler qu'une petite partie de la forêt (cf.\ref{partie-foret}), que l'on traduit en graphe (cf.\ref{foret-nomagee})(cf.\ref{foret-distance}) (c'est la partie à l'intérieur de la figure en rouge), puis que l'on rentre dans le programme afin de ne pas avoir à nommer et à rentrer chaque sommet et intersection.\par
+    \vspace{5mm}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.6\linewidth]{partie_graphe.jpg}
+        \caption{Graphe de la partie de la forêt qu'on a choisie}
+        \label{partie-foret}
+    \end{figure}
+
+    \begin{figure}[H]
+    \begin{minipage}[c]{.45\linewidth}
+        \centering
+        \includegraphics[width=0.9\linewidth]{graphe_sommet.jpeg}
+        \caption{Partie de la forêt avec le nommage de chaque intersection}
+        \label{foret-nomagee}
+    \end{minipage}
+    \hfill%
+    \begin{minipage}[c]{.45\linewidth}
+        \centering
+        \includegraphics[width=0.9\linewidth]{graphe_distance.jpeg}
+        \caption{Partie de la forêt avec la distance de chaque arrête en mètre}
+        \label{foret-distance}
+    \end{minipage}
+    \end{figure}
+    \newpage
+
+    A l'aide d'un site internet nous avons modélisé le graphe (cf.\ref{graphe-modelise}):
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.8\linewidth]{Graphe.jpeg}
+        \caption{Graphe de la partie de la forêt qu'on a choisie}
+        \label{graphe-modelise}
+    \end{figure}
+
+    Le résultat renvoyé par le programme avec ce graphe est de \textbf{87 033 m}. On n'oublie pas le fait que le résultat renvoyé par le programme n'est qu'une majoration de la distance idéale et que la valeur réelle est légèrement inférieure.
+
+    \section{Estimation finale de la distance à parcourir}
+
+    Pour connaître la taille du trajet sur l'entièreté de la forêt, il faut maintenant déterminer la proportion de la partie que l'on a étudiée par rapport à la surface totale.\par
+    \vspace{5mm}
+
+    Pour se faire, on compte (à l'aide d'un programme) le nombre de pixels sur la carte de la surface étudiée et le nombre de pixels de la totalité de la forêt : \par
+
+    \[
+    \text{Rapport de la partie étudiée sur la surface globale } = \frac{\text{nombre de pixels de la portion}}{\text{nombre de pixels de toute la forêt}}
+    \]
+
+    Application Numérique :\par
+    \[
+    \text{Rapport de la partie étudiée sur la surface globale } = \frac{66 699}{1 156 498} \approx \frac{1}{17}
+    \]
+    
+    Ainsi si l'on multiplie le résultat obtenu, on devrait avoir une estimation de la distance du trajet !\par
+    \[
+    \text{Distance du trajet} = 87 033 \times 17 = 1 479 561 \text{m} = 1 479,561 \text{km}
+    \]
+
+    Maintenant, intéressons-nous aux incertitudes. Pour déterminer la longueur des chemins on utilise le site openstreetmap.org qui permet de déterminer la longueur d'un chemin. Puisque que l'on manipule des petites distances de la carte, le pointeur de la souris sur ces dernières est assez peu précis : un micro-mouvement peut faire varier la mesure. Puisque que l'on ne peut pas comparer à de 'vraies' valeurs, on estime simplement que lors de la prise de distance d'un chemin, l'incertitude sur celle-ci est de \textbf{2 mètres}.\par
+    \vspace{5mm}
+
+    \[
+    \Delta _{\text{sur les chemins}} = \text{nombre de chemins} \times 2 \times \text{incertitude sur un chemin}
+    \]
+
+    Application numérique :\par
+    \[
+     \Delta _{\text{sur les chemins}} = 202 \times 4 = 808 \text{m}
+    \]
+
+    Ainsi, le programme renvoie : $87033 \, \text{m} \pm 808 \, \text{m}$. Cette incertitude est multipliée par 17 pour retrouver la distance totale. On a alors comme résultat final : $1 229,151 \, \text{km} \pm 13.736 \, \text{km}$.\par
+    \vspace{5mm}
+
+    Néanmoins, ce résultat n'est pas parfait puisque le résultat de notre programme n'est qu'une majoration du trajet parfait. Pour obtenir un résultat le plus proche possible du vrai résultat nous allons utiliser la distance des chemins obtenus au chapitre 2 ainsi que le résultat du programme.\par
+    \vspace{5mm}
+
+    En effet, si l'on note D la distance des chemins calculée précédemment et P le résultat obtenu grâce à ce programme, on imagine bien que :
+    \[
+     {\text{D}} - 110.6 \text{km} \le {\text{Longueur du chemin parfait}} \le {\text{P}} + 13.736 \text{km}
+    \]
+    Avec 110.6 km : l'incertitude de D, et  6.868 km : l'incertitude de P (cf.\ref{tab:incertitude}).\par
+    \vspace{5mm}
+
+    \begin{table}[h!]
+        \centering
+        \begin{adjustbox}{max width=\textwidth}
+        \begin{tabular}{|c|c|c|}
+            \hline
+            \textbf{Grandeur} & \textbf{Valeur} & \textbf{Incertitude}\\
+            \hline
+            D & 1059,4 km & 110.6 km\\
+            P & 1479,561 km & 13.736 km\\
+            \hline
+        \end{tabular}
+        \end{adjustbox}
+        \caption{Tableau des valeurs et incertitudes de nos résultats}
+        \label{tab:incertitude}
+    \end{table}
+
+    Il est facile de penser que la valeur exacte se trouve plus proche du résultat du programme que la somme des distances de chacun des chemins. Ainsi, on décide de calculer une moyenne entre les deux valeurs mais avec un plus gros coefficient pour P. On appelle C la valeur du chemin parfait.\par
+
+    \[
+    \text{C} = \frac{2 \times \text{P} + \text{D}}{3}
+    \]
+     \[
+    \Delta\text{C} = \frac{2 \times\Delta\text{P} + \Delta\text{D}}{3}
+    \]
+
+    Ainsi, le résultat final obtenu est : C = $1 339,5 \, \text{km} \pm 46.024 \, \text{km}$.
+
+\newpage
+\chapter{Réflexions sur les moyens de déplacement}
+
+    \section{A pied}
+    Le moyen de déplacement en forêt le plus courant est la marche ou la course à pied.
+    La vitesse de déplacement lors de la marche varie en fonction de l'âge et du sexe.
+    
+     \vspace{5mm}
+    \begin{figure}[H]
+        \begin{minipage}[c]{.45\linewidth}
+        \centering
+        \includegraphics[width=1\linewidth]{vitesse de marche par âge et par sexe (1).png}
+        \caption{Vitesse moyenne de marche par âge et par sexe}
+        \label{fig: Vitesse_marche_1}
+    \end{minipage} 
+    \hfill%
+        \begin{minipage}[c]{.45\linewidth}
+        \centering
+        \includegraphics[width=1\linewidth]{tableau marche par sexe.png}
+        \caption{Tableau des moyennes de vitesse de marche par âge et par sexe}
+        \label{fig: Tableau_vitesse_marche}
+    \end{minipage}
+    \end{figure}
+    
+    \vspace{5mm}
+    Nous calculons la vitesse moyenne d'un piéton afin de définir s'il est possible de parcourir une telle distance (Données disponibles sur atheexplique.fr):
+    \[
+    \text{Vitesse moyenne}=
+    \frac{1}{n} \times \sum\limits^{n}_{i=1} |\text{t}_\text{i} - \text{t}| = 4,65\text{km/h}
+    \]
+    \[
+    \text{V} = \frac{\text{d}}{\text{t}} \Leftrightarrow \text{d=v x t} 
+    \]
+    \begin{center}
+        Donc, d = $4,65$ x $24$ = $111$ km
+    \end{center}
+          
+       
+\vspace{5mm}
+    Même si l'on considère le marcheur le plus rapide se déplaçant à vitesse constante et sans pause, il est impossible qu'il puisse parcourir  $1 339,5 \, \text{km} \pm 46.024 \, \text{km}$ en $24$ heures. Il pourra couvrir moins d'un dixième de la totalité des chemins.\par
+    
+\vspace{5mm}
+    Le constat est le même avec la course à pied.Encore une fois, la performance varie selon l'âge et le sexe :
+    
+    \begin{figure}[H]
+        \begin{minipage}[c]{.45\linewidth}
+        \centering
+        \includegraphics[width=1\linewidth]{vitesse moyenne course hommes.png}
+        \caption{Vitesse moyenne de course des hommes}
+        \label{fig: Vitesse_moyenne_course_homme}
+    \end{minipage}
+    \hfill%
+        \begin{minipage}[c]{.45\linewidth}
+        \centering
+        \includegraphics[width=1\linewidth]{vitesse moyenne course femmes.png}
+        \caption{Vitesse moyenne de course des femmes}
+        \label{fig: Vitesse_moyenne_course_femme}
+    \end{minipage}
+    \end{figure}
+    
+\vspace{5mm}
+    La vitesse moyenne d'un coureur est de $10,07$ km/h, la distance qu'il pourrait théoriquement parcourir en $24$ heures serait de d = $10,07$ x $24$ = $242$ km.\par
+    A titre d'exemple, Usain Bolt court à une vitesse moyenne de $37,58$ km/h (selon Wikipedia). S'il tenait cette cadence pendant $24$ heures, il parcourait $902$ km.\par
+    
+\vspace{5mm}
+    Il est évident qu'il est impossible de couvrir une distance de $1000$ kilomètres sans aide mécanique.\par
+    
+\vspace{7mm}    
+
+    \section{Calcul de la vitesse moyenne nécessaire}
+    Puisque se déplacer à pieds ne nous permet pas de parcourir l’entièreté des chemins, nous pouvons voir si cela serait possible par d’autres moyens de déplacement. 
+    Reprenons nos  $1 339,5 \, \text{km} \pm 41.4 \, \text{km}$ trouvés précédemment et regardons si au moins un moyen de transport nous permettrait d’atteindre notre objectif.
+    Nous avons décidé de nous concentrer uniquement sur ceux qui sont raisonnablement utilisables en forêt, c’est-à-dire ceux qui permettent de se déplacer facilement sur la majorité des chemins de forêt s'avérant parfois chaotiques. \par
+    Nous avons choisi de nous s'intéresser au cas du vélo, de l'équitation, ainsi que des motocyclettes tout-terrain que l'on nommera plus familièrement motocross. \par
+    \vspace{5mm}
+    Nous disposons de $24\text{h}$ pour parcourir $1 339,5 \, \text{km} \pm 41.4 \, \text{km}$ de chemin, il faut donc déterminer un moyen de déplacement d’une vitesse moyenne supérieure ou égale à : 
+    \[
+    \text{V} = \frac{\text{d}}{\text{t}} = \frac{1 339,5}{24,000} = 55,813 \pm 1,725 \text{km/h}
+    \]
+    \[
+    \text{avec } \Delta\text{V} = \frac{\text{d}}{\text{t}} \times
+    (\frac{\Delta\text{d}}{\text{d}}  + \frac{\Delta\text{t}}{\text{t}} ) = 
+     \frac{1 339,5}{24,000} \times
+    (\frac{41,4}{1 339,5}  + \frac{0}{24,000} ) = 1,725\text{km/h}
+    \]
+    Pour répondre à notre problématique, nous devons donc déterminer un moyen de transport
+    qui nous permettrait de maintenir une vitesse moyenne de $55,813 \pm 1,725 \text{km/h}$
+    au minimum.
+
+
+    \section{Vélo}
+    Le vélo permet de se déplacer plus rapidement qu’à pieds, mais il est aussi adapté aux chemins de forêt à condition bien sûr que celui-ci soit tout terrain et non un vélo de ville. De plus, un vélo électrique peut permettre d’augmenter considérablement la vitesse moyenne du trajet. En balade à vélo, la vitesse moyenne dépendra du type de cycliste (débutant ou professionnel).\par
+    \vspace{5mm}
+    En 2022, Jonas Vingegaard a remporté la “Grande Boucle” en affichant une vitesse moyenne de 42,03 km/h - battant le précédent record de 41,65 km/h établi par Lance Armstrong en 2005 \cite{cyclisme}. Une formidable vitesse qui reste néanmoins inférieure à celle que l'on souhaite atteindre... De plus maintenir une telle performance sur 24h relève de l'impossible. \par
+    Alors même en possession des compétences de Jonas Vingegaard, il est impossible de parcourir l’entièreté des chemins de la forêt de Compiègne en vélo. \par
+    Il est inutile de s’attarder sur le cas des vélos électriques, puisque ces derniers sont bridés à 25 km/h \cite{velo_elec} . \par
+
+
+    \section{Cheval}
+    La vitesse maximale atteignable par un cheval est de 71 km/h, ce qui nous permet d’envisager une piste. Néanmoins, pour parcourir une si grande distance mieux vaut ralentir l’allure de ce dernier. \par
+    Le cheval a trois allures naturelles \cite{equitation} bien connues : \par
+    \begin{itemize}
+        \item Le \textbf{pas} d’une vitesse moyenne de 7 km/h est trop lent d’après ce que l’on a déterminé plus tôt. 
+        \item Le \textbf{trot} d’une vitesse moyenne de 14 km/h est trop lent aussi.
+        \item Le \textbf{galop} est déjà difficilement envisageable pour des questions de maniabilité dans les virages. Néanmoins, le galop est d’une vitesse moyenne allant 21 à 27 km/h, ce qui reste trop lent.
+    \end{itemize}
+
+
+    \section{Motocross}
+    Tout comme le motocross, l'Enduro désigne une autre grande catégorie du tout-terrain à moto. En effet, là où l'on peut assimiler les compétitions de motocross à des courses de vitesse, l'Enduro met en avant l'endurance des pilotes et la fiabilité des motos.
+    Traditionnellement, les épreuves d'Enduro se disputent sur des circuits ouverts tracés à travers la nature \cite{enduro_1}. \par
+    \vspace{5mm}
+    Une telle discipline nous ouvre des possibilités de réponses à notre problématique.\par
+    \vspace{5mm}
+    Nous allons utiliser les données du championnat de France des Régions d’endurance tout-terrain ayant eu lieu au Nord de Quimper \ref{fig: Enduro_donnees}, organisé par le Moto-Club de Cornouaille en 2022. \par
+    (Données accessibles sur \texttt{www.ffmoto.org} \cite{enduro_2}) \par
+    \vspace{5mm}
+    
+    \begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{enduro_donnees.png}
+    \caption{Extrait des données du championnat d’endurance tout-terrain 2022}
+    \label{fig: Enduro_donnees}
+    \end{figure}
+
+    \vspace{5mm}
+    Nous cherchons la vitesse moyenne réalisée par ses pilotes afin de déterminer s’ils seraient capables de parcourir nos $1 339.5 \, \text{km} \pm 41.4 \, \text{km}$. \par
+    \vspace{5mm}
+    Nous calculons l’incertitude associée au temps total mis par les pilotes pour parcourir les dix-sept tours de dix kilomètres en moyenne. 
+    Nous réalisons une moyenne de leur temps, pour cela nous convertissons en heures \ref{conversion_heures}: \par
+    
+    \begin{table}[h!]
+        \centering
+        \begin{adjustbox}{max width=\textwidth}
+        \begin{tabular}{|c|c|}
+            \hline
+            \textbf{Valeur} & \textbf{Valeur en heures}\\
+            \hline
+            3:07:02.42 & 3,117339\\
+            3:08:10.49 & 3,136247\\
+            3:08:34.27 & 3,142853\\
+            3:10:45.52 & 3,179311\\
+            3:13:32.67 & 3,225742\\
+            3:18:46.21 & 3,312836\\
+            \hline
+        \end{tabular}
+        \end{adjustbox}
+        \caption{Conversion des données en heures}
+        \label{conversion_heures}
+    \end{table}
+
+    \[
+    \text{moyenne}_{\text{temps}} = \frac{\text{t}_1 + \text{...} + \text{t}_6}{\text{6}} = 3,185721\text{h} = \text{t}
+    \] 
+    \[
+    \text{incertitude}_{\text{temps}} = 
+    \frac{1}{6} \times \sum\limits^{6}_{i=1} |\text{t}_\text{i} - \text{t}| = 0,055711\text{h}
+    \]
+
+    \vspace{5mm}
+    Nous savons que la course se déroule sur un circuit de $10 \text{km}$, alors les 17 tours nous donnent une distance de 170 km.
+    La durée moyenne des meilleurs pilotes pour parcourir ces 170 km est donc de : 
+    $3,185721 \pm 0,055711 \text{h}$. \par
+    \vspace{5mm}
+    La vitesse moyenne des meilleurs pilotes est alors de :
+    \[
+    \text{V} = \frac{\text{d}}{\text{t}} = \frac{170}{3,185721} = 53,4 \pm 0,93 \text{km/h}
+    \]
+    \[
+    \text{avec } \Delta\text{v} = \frac{\text{d}}{\text{t}} \times
+    (\frac{\Delta\text{d}}{\text{d}}  + \frac{\Delta\text{t}}{\text{t}} ) = 
+     \frac{170}{3,185721} \times
+    (\frac{0}{170}  + \frac{0,055711}{3,185721} ) = 0,93\text{km/h}
+    \]
+
+    \vspace{5mm}
+    Avec une vitesse moyenne de $ 53,4 \pm 0,93 \text{km/h}$, nous ne sommes pas capables de parcourir l’ensemble des chemins de la forêt de Compiègne en 24 heures. \par
+
+    De plus, ces données proviennent d'une course d'enduro tout-terrain sur un circuit de $10 \text{km}$. Si un pilote devait parcourir l'ensemble des chemins, cela n'aurait rien de cyclique. Il faut alors envisager une baisse de la vitesse moyenne puisque le pilote ne peut jamais savoir le chemin sur lequel il va tomber, à moins de connaître la forêt dans son ensemble. \par
+
+    En 24 heures, le pilote va devoir rouler de nuit. Pour des raisons de sécurité, ce dernier va être obligé de ralentir, même si équipé d'un éclairage adéquat. \par
+
+    \vspace{5mm}
+    De plus, il serait nécessaire d'organiser :\par
+    \begin{itemize}
+        \item des changements de pilotes réguliers afin de garantir leur performance,
+        \item des moments pour remplir le réservoir de carburant,
+        \item un potentiel changement de la motocross si celle-ci ne peut pas tenir les 24h consécutives,
+        \item un balisage efficace du circuit à suivre.
+    \end{itemize}
+    Toutes ces nécessités prennent du temps, il est alors impossible d'espérer d'atteindre les quelques km/h manquants à notre vitesse moyenne. Il se révèle alors impossible d'espérer traverser tous les chemins par l'utilisation d'une motocross.
+    
+    \newpage
+ \section*{Conclusion}
+    \vspace{7mm}
+    Pour conclure, parcourir tous les chemins de la forêt n’est pas possible sans véhicule motorisé : à pied il faudrait plus de 12 jours pour parcourir la forêt, ce qui excède largement le délai de 24h. Tandis qu’à vélo il faudrait avoir un rythme d’au moins $55,813 \pm 1,725$ \  km/h de moyenne malgré les nombreux arrêts qui peuvent s'avérer nécessaires.
+    
+    \vspace{5mm}
+    De plus, dans un cas comme dans l’autre, le temps de parcours est allongé par les limites physiques de l’homme (fatigue, besoins sanitaires, nourriture).
+    
+    \vspace{5mm}
+    D'ailleurs certains chemins qui sont impraticables par les véhicules. Non seulement certains véhicules ne parviendraient pas à circuler mais il faut rappeler qu’en France : 
+    
+    \vspace{1mm}
+    « Le fait de détruire, abattre, mutiler ou dégrader les ouvrages, boisements et plantations établis en application de l'article L. 142-7 est puni conformément aux dispositions des articles 322-2, 322-3, 322-4, 322-15 et 322-17 du code pénal. » Article L163-13 du Code Forestier. C’est-à-dire que l’on s’expose à trois ans d'emprisonnement ainsi qu'à 45 000 euros d'amende (mais aussi d’autres sanctions : interdiction à la participation à des manifestations sur la voie publique, l'interdiction des droits civiques, civils et de famille… )
+    
+    \vspace{5mm}
+        Les chars d’assaut auraient pourtant été idéals pour parcourir les sentiers non carrossables sans avoir à ralentir, mais cela n'est pas envisageable.
+        
+    \vspace{5mm}
+    Notre nombre d’option est drastiquement réduit : c’est pourquoi nous avons étudié l’utilisation d'une motocross. Non seulement ce véhicule est rapide, mais il est aussi adapté aux chemins accidentés comme ceux de la forêt. C'est un véhicule plutôt petit et très maniable, qui permet les virages relativement serrés. Sa taille lui permet de parcourir les chemins les plus exigus, à condition que son conducteur soit suffisamment habile.
+    Il s’avère que ce genre de challenge existe (parcours d’une journée voir plus dans des terrains comme des forêts) : néanmoins, pour maintenir le rythme de vitesse élevée, il faut un pilote très expérimenté.
+    
+    \vspace{5mm}Cependant, il faudrait que la motocross circule quasiment pendant 24 heures consécutives ce qui est improbable en raison des contraintes mécaniques telles que le ravitaillement en carburant, et physiques du pilote, qui feraient diminuer la vitesse moyenne. Celle-ci déjà inférieure à celle nécessaire pour franchir la forêt en 24h.
+    
+    \vspace{5mm}
+    Ainsi, la forêt de Compiègne est trop vaste pour parcourir tous les chemins en 24 heures quelles que soient les solutions envisagées.
+    
+    \vspace{5mm}
+    
+    \newpage
+    \appendix
+    \chapter{Programme de détermination de la distance}
+
+    \begin{figure}[h]
+        \centering
+        \lstset{
+            language=Python,
+            basicstyle=\ttfamily\small,
+            keywordstyle=\color{blue},
+            stringstyle=\color{green},
+            commentstyle=\color{red},
+            frame=single,
+            breaklines=true
+        }
+        \begin{lstlisting}
+def Dijkstra (G, sommet_debut, sommet_fin):
+    #Initialisation
+    #Recuperation de la liste des sommets 
+    S = G[0].copy()
+    #Dictionaire permettant de garder en memoire l'attribut
+    #distance de chaque sommets
+    distance = {}
+    #Initialisation de la distance avec +infini
+    for sommet in S:
+        distance[sommet] = 1000000000
+    distance[sommet_debut] = 0
+    #Intitialisation des sommets a parcourir
+    liste_sommet_a_parcourir = S
+    #Parcours de la liste des sommets
+    while liste_sommet_a_parcourir:
+        #Recuperation du sommet avec le plus petit attribut de liste sommet 
+        #a parcourir
+        sommet1 = min_distance(liste_sommet_a_parcourir, distance)
+        #On enleve le sommet de sommet a parcourir
+        liste_sommet_a_parcourir.remove(sommet1)
+        #Pour chaque voisin du sommet
+        for sommet2 in voisin(G, sommet1):
+            #Si la nouvelle distance est plus petite que la valeur de son attribut distance
+            if distance[sommet2] > (distance[sommet1] + poid(G, sommet1, sommet2)):
+                #Mise a jour de l'attribut distance
+                distance[sommet2] = (distance[sommet1] + poid(G, sommet1, sommet2))
+    return distance[sommet_fin]
+        \end{lstlisting}
+        \caption{Code de Dijkstra en Python afin de déterminer la distance du plus court trajet reliant deux sommets d'un graphe G pondéré}
+        \label{fig:python_code_Dijkstra}
+    \end{figure}
+
+    \newpage
+
+    \begin{figure}[ht]
+        \centering
+        \lstset{
+            language=Python,
+            basicstyle=\ttfamily\small,
+            keywordstyle=\color{blue},
+            stringstyle=\color{green},
+            commentstyle=\color{red},
+            frame=single,
+            breaklines=true
+        }
+        \begin{lstlisting}
+def poid(G, sommet1, sommet2):
+"""Renvoie la distance du chemin entre les deux sommets en parametre"""
+    #Pour chaque arrete dans le graphe
+    for arrete in G[1]:
+        #Si l'arrete est la bonne on renvoie le poid
+        if arrete[0] == sommet1 and arrete[1] == sommet2:
+            return arrete[2]
+        elif arrete[1] == sommet1 and arrete[0] == sommet2:
+            return arrete[2]
+    #Les deux sommets ne sont pas relie
+    return -1
+
+def voisin(G, sommet):
+"""Renvoie la liste des voisins du sommet en parametre"""
+    voisin = []
+    #On parcours chaque arrete du graphe
+    for arrete in G[1]:
+        #Si l'un des deux sommet correspond au sommet en question
+        if arrete[0] == sommet:
+            voisin.append(arrete[1])
+        elif arrete[1] == sommet:
+            voisin.append(arrete[0])
+    #Renvoie la liste des voisins
+    return voisin
+
+def min_distance(liste_sommet, distance):
+"""Renvoie la plus petite distance dans le dico distance des sommet dans la liste"""
+    min =  10000000000000000
+    #On parcours chaque sommet dans la liste
+    for sommet in liste_sommet:
+        #Si la distance recupere est plus petite que min
+        if distance[sommet] < min:
+            #On met a jour min
+            min = distance[sommet]
+            sommet_min = sommet
+    return sommet_min
+        \end{lstlisting}
+        \caption{Code des fonctions poid, voisin et min-distance utilisé par la fonction Dijkstra}
+        \label{fig:python_code_Dijkstra_fonction_aditionel}
+    \end{figure}
+
+    \begin{itemize}
+        \item La fonction poid renvoie la distance du chemin entre les deux sommets en paramètre (i.e. le poid de l'arête) si il existe sinon renvoie '-1'.
+        \item La fonction min-distance renvoie la plus petite distance dans le dico distance des sommet dans la liste.
+        \item La fonction voisin renvoie la liste des voisin du sommet en paramètre
+    \end{itemize}
+
+    \newpage
+
+    \begin{figure}[ht]
+        \centering
+        \lstset{
+            language=Python,
+            basicstyle=\ttfamily\small,
+            keywordstyle=\color{blue},
+            stringstyle=\color{green},
+            commentstyle=\color{red},
+            frame=single,
+            breaklines=true
+        }
+        \begin{lstlisting}
+def sommet_impaire(G):
+"""Renvoie la liste des sommets de degre impaurs du graphe G dans l'ordre dans lequel ils sont rentres"""
+    #Initialisation
+    liste_iteration = {}
+    #On initialise le nombre de d'iteration de chaque sommet a 0
+    for sommet in G[0]:
+        liste_iteration[sommet] = 0
+    #Pour chaque arete On incremente le nomnbre d'iteration des deux sommets
+    for arete in G[1]:
+        liste_iteration[arete[0]] += 1
+        liste_iteration[arete[1]] += 1
+    sommet_impair = []
+    #On recupere chaque sommet impair
+    for sommet in G[0]:
+        #On ajoute dans la liste les sommet avec un nombre d'iteration impair
+        if liste_iteration[sommet] % 2 != 0:
+            sommet_impair.append(sommet)
+    return sommet_impair
+
+def distance_liaison_impaire (G):
+"""Renvoie la somme de chacun des trajets reliant chaque couple de liaison impaire obtenue a l'aide de Dijkstra"""
+    #Recupere la liste des sommets impairs du graphe
+    sommet_imp = sommet_impaire(G)
+    distance = 0
+    #Pour chaque sommets impaires
+    while sommet_imp:
+        #Initialisation du minimum
+        minimum = Dijkstra(G, sommet_imp[0], sommet_imp[1])
+        indice = 1
+        #On test chaque liaison avec tous les autres sommets du graphe
+        for i in range (1,len(sommet_imp)):
+            distance2 = Dijkstra(G, sommet_imp[0], sommet_imp[i])
+            if distance2 < minimum :
+                minimum = distance2
+                indice = i
+        #On ajoute la distance de la liason a la somme des distance impaire
+        distance += minimum
+        #On enleve de la liste des sommet impaires les deux sommets relie
+        sommet_imp.remove(sommet_imp[indice])
+        sommet_imp.remove(sommet_imp[0])
+    return distance
+
+        \end{lstlisting}
+        \caption{Code des fonctions sommet-impaire et distance-liaison-impaire}
+        \label{fig:python_code_fin}
+    \end{figure}
+
+
+    \begin{itemize}
+        \item La fonction sommet-impaire renvoie la liste des sommets de degré impaire du graphe G dans l'ordre dans lequel ils ont étaient rentré 
+        \item La fonction distance-liaison-impaire renvoie la somme de chacun des trajets reliant chaque couple de liaison impaire obtenue à l'aide de Dijkstra. 
+    \end{itemize}
+
+    \newpage
+
+    \begin{figure}[ht]
+        \centering
+        \lstset{
+            language=Python,
+            basicstyle=\ttfamily\small,
+            keywordstyle=\color{blue},
+            stringstyle=\color{green},
+            commentstyle=\color{red},
+            frame=single,
+            breaklines=true
+        }
+        \begin{lstlisting}
+def somme_arete(G):
+"""Renvoie la somme du poid de chaque arette du poid"""
+    #Initialisation
+    distance = 0
+    #Pour chaque arete on recupere et somme le poid de celle ci
+    for arete in G[1]:
+        distance += arete[2]
+    #Retourne la somme totale
+    return distance
+
+def distance_a_parcourir(G):
+"""Renvoie la distance totale du trajet qui passe par chaque arrete du graphe"""
+    return distance_liaison_impaire(G) + somme_arete(G)
+        \end{lstlisting}
+        \caption{Code des fonctions sommet-impaire, distance-liaison-impaire, somme-arête et distance-a-parcourir}
+        \label{fig:python_code_fin2}
+    \end{figure}
+
+    \begin{itemize} 
+        \item La fonction sommet-arête renvoie la somme du poid de chaque arête du graphe i.e. la distance de chaque chemin mit bout à bout.
+        \item Enfin la fonction distance-a-parcourir renvoie la distance totale du trajet qui passe par chaque arrête du graphe.
+    \end{itemize}
+
+    \chapter{Programme pour déterminer la distance des chemins en fonction du nombre de pixels}
+    \label{chap:annexeB}
+
+    \begin{figure}[h!]
+        \centering
+        \lstset{
+            language=Python,
+            basicstyle=\ttfamily\small,
+            keywordstyle=\color{blue},
+            stringstyle=\color{green},
+            commentstyle=\color{red},
+            frame=single,
+            breaklines=true
+        }
+        \begin{lstlisting}
+# Nous voulons faire du traitement d'image afin de mettre les chemins en evidence
+
+# Importation des modules utilises
+import numpy as np
+import matplotlib.pyplot as plt
+
+# On charge l'image (plt.imread) et on l'affiche (plt.imshow et plt.show)
+# Notre fichier foret_uniquement est la partie de la carte que nous avons isolee afin d'avoir uniquement la foret
+image = plt.imread("Foret uniquement.jpg")
+def convertir_hsv(image):
+    image = image/255
+
+    condlist = [np.max(image,axis = 2) - np.min(image,axis = 2) == 0, np.max(image,axis = 2) - image[:,:,1] == 0, np.max(image,axis = 2) == image[:,:,2], np.max(image,axis = 2) == image[:,:,0], ]
+
+    choiselist = [0,(image[:,:,2]-image[:,:,0])/(np.max(image,axis = 2) - np.min(image,axis = 2))+2,((image[:,:,0]-image[:,:,1])/(np.max(image,axis = 2) - np.min(image,axis = 2)))+4,((image[:,:,1]-image[:,:,2])/(np.max(image,axis = 2) - np.min(image,axis = 2)))%6]
+    H = np.select(condlist, choiselist)
+    H = H / 6
+
+    condlist = [np.max(image,axis = 2) == 0, np.max(image,axis = 2) != 0]
+    choiselist = [0, (np.max(image,axis = 2) - np.min(image,axis = 2)) /(np.max(image,axis = 2))]
+    S = np.select(condlist, choiselist)
+
+    V = np.max(image,axis = 2)
+    HSV = np.stack((H,S,V), axis = 2)
+    return HSV, H, S, V
+
+# On convertit notre image RGB en HSV afin de mieux les isoler
+HSV, H, S, V = convertir_hsv(image)
+
+# On affiche les trois canaux de l image HSV separement afin de visualiser les valeurs approximatives des chemins et selectionner les valeurs correspondant aux chemins avec les outils de matplotlib.pyplot
+plt.imshow(H)
+plt.colorbar()
+plt.title("Canal H de l'image:")
+plt.show()
+plt.imshow(S)
+plt.colorbar()
+plt.title("Canal S de l'image:")
+plt.show()
+plt.imshow(V)
+plt.colorbar()
+plt.title("Canal V de l'image:")
+plt.show()
+
+condlist = [HSV[:,:,0] > 0.35,HSV[:,:,1] > 0.7 ,HSV[:,:,2] > 0.7 ]
+choiselist = [0,0,0]
+masque = np.select(condlist, choiselist, default = 1)
+print("Nombre de pixels restant : ",np.sum(masque))
+
+masque = np.where((masque==0)|(masque==1), masque^1, masque)
+plt.imsave("foret_blanche.png", masque, cmap='gray')
+        \end{lstlisting}
+        \caption{Code Python pour isoler les chemins du reste de la carte et compter le nombre de pixels correspondant}
+        \label{fig:python_code2}
+    \end{figure}
+
+
+    \begin{thebibliography}{9}        
+        \bibitem{Carte}
+         \emph{Carte de la forêt de Compiègne}, 
+         \\ \url{https://openstreetmap.org/}
+        \vspace{5mm}
+    
+        \bibitem{cyclisme}
+         Tristan Gaudiaut (2023) \emph{Tour de France : comment la vitesse des coureurs a évolué depuis 1903}, 
+         \\ \url{fr.statista.com}
+        \par
+        \vspace{5mm}
+         
+        \bibitem{equitation}
+         Auteurs multiples \emph{Allure (équitation)}, 
+         \\ \url{https://fr.wikipedia.org/wiki/Allure_(équitation)}
+         \vspace{5mm}
+
+         \bibitem{enduro_1}
+         Alexis Ferrant (2022) \emph{Définition : Enduro},
+         \\ \url{www.lerepairedesmotards.com}
+         \vspace{5mm}
+        
+        \bibitem{enduro_2}
+         Ligue Motocycliste de Bretagne (2022) \emph{Championnat de France des Régions d'Endurance TT},
+         \\ \url{www.ffmoto.org}
+         \vspace{5mm}
+
+        \bibitem{velo_elec}
+         \emph{Débrider un vélo électrique : ce qu’il faut savoir},
+         \\ \url{www.velobecane.com}
+         \vspace{5mm}
+
+         \bibitem{Dijkstra}
+         Edsger Dijkstra
+         \emph{Algorithme de Dijkstra}, \\ \url{https://www.scopus.com/record/display.uri?eid=2-s2.0-34147120474&origin=resultslist}
+         \vspace{5mm}
+
+         \bibitem{Théorie des graphes}
+         Eric Sigward Université Paris Saclay
+         \emph{Théorie des graphes}, \\ \url{https://www.imo.universite-paris-saclay.fr/~ruette/mathsdiscretes/polygraph-Sigward.pdf}
+         
+    \end{thebibliography}
+
+    
+    
+\end{document}
